@@ -1,24 +1,31 @@
-# 04_data_cleaning.py — Data Cleaning & Consistency
-
 import pandas as pd
-from fuzzywuzzy import process
+try:
+    from fuzzywuzzy import process
+except ImportError:
+    from difflib import get_close_matches
+    from difflib import SequenceMatcher
+
+    class _ProcessFallback:
+        @staticmethod
+        def extractOne(value, choices):
+            matches = get_close_matches(value, choices, n=1, cutoff=0)
+            if not matches:
+                return None, 0
+            candidate = matches[0]
+            score = SequenceMatcher(None, value.lower(), candidate.lower()).ratio() * 100
+            return candidate, round(score)
+
+    process = _ProcessFallback()
 
 # City name standardization using fuzzy matching
-if 'city' in df.columns:
-    reference_cities = list(df['city'].value_counts().head(20).index)
-
-    def standardize_city(name, choices):
-        if pd.isna(name):
-            return name
-        name_str = str(name).strip()
-        best_match, score = process.extractOne(name_str, choices)
-        return best_match if score >= 85 else name_str
-
-    df['city_clean'] = df['city'].apply(lambda x: standardize_city(x, reference_cities))
-
-# Property type standardization
-if 'property_type' in df.columns:
-    df['property_type_clean'] = df['property_type'].astype(str).str.strip().str.lower()
+def standardize_city(name, choices, threshold=85):
+    if pd.isna(name):
+        return name
+    name_str = str(name).strip()
+    if not choices:
+        return name_str
+    best_match, score = process.extractOne(name_str, choices)
+    return best_match if score >= threshold else name_str
 
 # Outlier removal using IQR method
 def remove_iqr_outliers(dataframe, column, k=1.5):
@@ -30,8 +37,20 @@ def remove_iqr_outliers(dataframe, column, k=1.5):
     upper = q3 + k * iqr
     return dataframe[(dataframe[column] >= lower) & (dataframe[column] <= upper)]
 
-for col in ['price', 'area']:
-    if col in df.columns:
-        before = len(df)
-        df = remove_iqr_outliers(df, col)
-        print(f"Outliers removed from '{col}': {before - len(df)} rows (remaining {len(df)})")
+def clean_data(dataframe, remove_outliers=False):
+    """Standardize categories; retain outliers unless explicitly requested."""
+    cleaned = dataframe.copy()
+    if 'city' in cleaned:
+        reference_cities = list(cleaned['city'].dropna().value_counts().head(20).index)
+        cleaned['city_clean'] = cleaned['city'].apply(
+            lambda value: standardize_city(value, reference_cities)
+        )
+    if 'property_type' in cleaned:
+        cleaned['property_type_clean'] = (
+            cleaned['property_type'].astype('string').str.strip().str.lower()
+        )
+    if remove_outliers:
+        for column in ['price', 'area']:
+            if column in cleaned:
+                cleaned = remove_iqr_outliers(cleaned, column)
+    return cleaned

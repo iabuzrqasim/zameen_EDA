@@ -1,6 +1,6 @@
 # 7. Insights & Recommendations
 
-Use this section to write **textual insights** based on the analysis.
+Use this section to write textual insights only after running the pipeline against the original workbook and reviewing the generated tables and charts. The workbook is not included in the current repository, so no findings are asserted here.
 
 ## Price Drivers
 - Which cities show the highest median prices?
@@ -14,4 +14,4 @@ Use this section to write **textual insights** based on the analysis.
 - Do longer descriptions (`description_length`) correlate with higher prices?
 - Are higher bedroom counts associated with disproportionately higher prices?
 
-> Fill in your own observations here by reading the charts and statistics from Section 6.
+> Fill in observations here from verified output. Avoid presenting correlations as causal drivers, and report the sample scope alongside any comparison.

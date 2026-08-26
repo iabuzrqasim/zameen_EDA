@@ -1,23 +1,23 @@
-# 02_data_loading.py — Load & Preprocess Data
-
 import pandas as pd
 import numpy as np
 import re
+from pathlib import Path
 
 def load_raw_data(filepath):
-    """Load the raw Excel file and show basic structure."""
-    df_raw = pd.read_excel(filepath)
-    print("Shape (rows, columns):", df_raw.shape)
-    print("\nColumn names:\n", list(df_raw.columns))
-    print("\nSample rows:")
-    print(df_raw.head())
-    return df_raw
+    """Load the raw Excel file."""
+    filepath = Path(filepath)
+    if not filepath.exists():
+        raise FileNotFoundError(
+            f"Dataset not found: {filepath}. Place the Excel file in data/raw/ "
+            "or pass its path explicitly."
+        )
+    return pd.read_excel(filepath)
 
-def parse_price_value(x):
+def parse_price_value(value):
     """Convert price formats like 'PKR 2,500,000', '4.75 Crore', '80 Lakh' to numeric PKR."""
-    if pd.isna(x):
+    if pd.isna(value):
         return np.nan
-    text = str(x).lower()
+    text = str(value).lower()
     for token in ['pkr', 'rs.', 'rs', '₨']:
         text = text.replace(token, '')
     text = text.replace(',', '').strip()
@@ -42,11 +42,11 @@ def parse_price_value(x):
     except ValueError:
         return np.nan
 
-def parse_area_value(x):
+def parse_area_value(value):
     """Convert area strings to numeric square feet."""
-    if pd.isna(x):
+    if pd.isna(value):
         return np.nan
-    text = str(x).lower().strip()
+    text = str(value).lower().strip()
     multiplier = 1.0
     if 'marla' in text:
         multiplier = 272.25
@@ -66,26 +66,31 @@ def parse_area_value(x):
     except ValueError:
         return np.nan
 
-# --- Run ---
-excel_path = "Copy of scraped_zameen_data.xlsx"
-raw_df = load_raw_data(excel_path)
+def prepare_data(raw_df):
+    """Select project columns and convert price, area, and date values."""
+    column_mapping = {
+        'City': 'city', 'Location': 'location', 'Area': 'area',
+        'Area Unit': 'area_unit', 'Price': 'price', 'Property Type': 'property_type',
+        'Bedrooms': 'bedrooms', 'Baths': 'baths', 'Kitchens': 'kitchens',
+        'Date Added': 'date_posted', 'Description': 'description'
+    }
+    available_mapping = {
+        source: target for source, target in column_mapping.items()
+        if source in raw_df.columns
+    }
+    dataframe = raw_df[list(available_mapping)].rename(columns=available_mapping).copy()
+    if 'price' in dataframe:
+        dataframe['price'] = dataframe['price'].apply(parse_price_value)
+    if 'area' in dataframe:
+        dataframe['area'] = dataframe['area'].apply(parse_area_value)
+    if 'date_posted' in dataframe:
+        dataframe['date_posted'] = pd.to_datetime(dataframe['date_posted'], errors='coerce')
+    return dataframe
 
-column_mapping = {
-    'City': 'city', 'Location': 'location', 'Area': 'area',
-    'Area Unit': 'area_unit', 'Price': 'price', 'Property Type': 'property_type',
-    'Bedrooms': 'bedrooms', 'Baths': 'baths', 'Kitchens': 'kitchens',
-    'Date Added': 'date_posted', 'Description': 'description'
-}
 
-available_mapping = {k: v for k, v in column_mapping.items() if k in raw_df.columns}
-df = raw_df[list(available_mapping.keys())].rename(columns=available_mapping).copy()
-
-if 'price' in df.columns:
-    df['price'] = df['price'].apply(parse_price_value)
-if 'area' in df.columns:
-    df['area'] = df['area'].apply(parse_area_value)
-if 'date_posted' in df.columns:
-    df['date_posted'] = pd.to_datetime(df['date_posted'], errors='coerce')
-
-print("\nData loaded and cleaned. Shape:", df.shape)
-print(df.dtypes)
+if __name__ == '__main__':
+    default_path = Path(__file__).parents[1] / 'data' / 'raw' / 'scraped_zameen_data.xlsx'
+    loaded_df = prepare_data(load_raw_data(default_path))
+    print('Shape (rows, columns):', loaded_df.shape)
+    print('\nColumn names:', list(loaded_df.columns))
+    print(loaded_df.head())

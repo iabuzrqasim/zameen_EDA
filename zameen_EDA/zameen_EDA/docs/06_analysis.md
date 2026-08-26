@@ -11,6 +11,5 @@ Exploring relationships between variables:
 - **Barplot** → Median price by city (Top 15)
 - **Barplot** → Median price by property type
 - **Boxplot** → Price distribution by city (Top 8)
-- **Boxplot** → Price distribution by property type
 - **Boxplot** → Price distribution by number of bedrooms
 - **Scatter plot** → Price vs Area (sampled 5000 rows)

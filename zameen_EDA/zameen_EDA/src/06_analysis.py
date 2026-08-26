@@ -1,86 +1,86 @@
-# 06_analysis.py — Univariate & Bivariate Analysis
+from pathlib import Path
 
-import matplotlib.pyplot as plt
-import seaborn as sns
-import numpy as np
 
-RANDOM_STATE = 42
+def _save_figure(output_dir, filename):
+    output_dir.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout()
+    plt.savefig(output_dir / filename, dpi=150, bbox_inches='tight')
+    plt.close()
 
-# --- Univariate Analysis ---
 
-# Histograms for numeric variables
-for col in ['price', 'area', 'price_per_sqft']:
-    if col in df.columns:
-        plt.figure(figsize=(8, 4))
-        sns.histplot(df[col].dropna(), kde=True)
-        plt.title(f"Distribution of {col}")
-        plt.xlabel(col)
-        plt.ylabel("Count")
-        plt.show()
+def create_visualizations(dataframe, output_dir='visuals', random_state=42):
+    """Create the existing EDA charts and save them as PNG files."""
+    import matplotlib.pyplot as plt
+    import numpy as np
+    import seaborn as sns
 
-# Countplots for categorical variables
-for col in ['city_clean', 'property_type_clean', 'bedrooms']:
-    if col in df.columns:
+    output_dir = Path(output_dir)
+    saved_files = []
+    for column in ['price', 'area', 'price_per_sqft']:
+        if column in dataframe:
+            plt.figure(figsize=(8, 4))
+            sns.histplot(dataframe[column].dropna(), kde=True)
+            plt.title(f'Distribution of {column}')
+            plt.xlabel(column)
+            plt.ylabel('Count')
+            filename = f'distribution_{column}.png'
+            _save_figure(output_dir, filename)
+            saved_files.append(output_dir / filename)
+
+    for column in ['city_clean', 'property_type_clean', 'bedrooms']:
+        if column in dataframe:
+            plt.figure(figsize=(10, 4))
+            order = dataframe[column].value_counts().head(15).index
+            sns.countplot(data=dataframe, x=column, order=order)
+            plt.title(f'Listings by {column}')
+            plt.xlabel(column)
+            plt.ylabel('Listings')
+            plt.xticks(rotation=45, ha='right')
+            filename = f'count_{column}.png'
+            _save_figure(output_dir, filename)
+            saved_files.append(output_dir / filename)
+
+    numeric_df = dataframe.select_dtypes(include=[np.number])
+    if not numeric_df.empty:
+        plt.figure(figsize=(10, 8))
+        sns.heatmap(numeric_df.corr(), annot=False, cmap='viridis')
+        plt.title('Correlation Heatmap')
+        filename = 'correlation_heatmap.png'
+        _save_figure(output_dir, filename)
+        saved_files.append(output_dir / filename)
+
+    if {'price', 'city_clean'}.issubset(dataframe.columns):
+        city_price = dataframe.groupby('city_clean')['price'].median().sort_values(ascending=False).head(15)
         plt.figure(figsize=(10, 4))
-        order = df[col].value_counts().head(15).index
-        sns.countplot(data=df, x=col, order=order)
-        plt.title(f"Countplot of {col}")
+        sns.barplot(x=city_price.index, y=city_price.values)
+        plt.title('Median Price by City (Top 15)')
+        plt.xlabel('City')
+        plt.ylabel('Median price (PKR)')
         plt.xticks(rotation=45, ha='right')
-        plt.tight_layout()
-        plt.show()
+        filename = 'median_price_by_city.png'
+        _save_figure(output_dir, filename)
+        saved_files.append(output_dir / filename)
 
-# --- Bivariate Analysis ---
+    if {'price', 'property_type_clean'}.issubset(dataframe.columns):
+        type_price = dataframe.groupby('property_type_clean')['price'].median().sort_values(ascending=False)
+        plt.figure(figsize=(10, 4))
+        sns.barplot(x=type_price.index, y=type_price.values)
+        plt.title('Median Price by Property Type')
+        plt.xlabel('Property type')
+        plt.ylabel('Median price (PKR)')
+        plt.xticks(rotation=45, ha='right')
+        filename = 'median_price_by_property_type.png'
+        _save_figure(output_dir, filename)
+        saved_files.append(output_dir / filename)
 
-# Correlation heatmap
-numeric_df = df.select_dtypes(include=[np.number]).copy()
-plt.figure(figsize=(10, 8))
-sns.heatmap(numeric_df.corr(), annot=False, cmap="viridis")
-plt.title("Correlation Heatmap")
-plt.show()
-
-# Median price by city
-if 'price' in df.columns and 'city_clean' in df.columns:
-    city_price = df.groupby('city_clean')['price'].median().sort_values(ascending=False).head(15)
-    plt.figure(figsize=(10, 4))
-    sns.barplot(x=city_price.index, y=city_price.values)
-    plt.title("Median Price by City (Top 15)")
-    plt.xticks(rotation=45, ha='right')
-    plt.tight_layout()
-    plt.show()
-
-# Median price by property type
-if 'price' in df.columns and 'property_type_clean' in df.columns:
-    type_price = df.groupby('property_type_clean')['price'].median().sort_values(ascending=False)
-    plt.figure(figsize=(10, 4))
-    sns.barplot(x=type_price.index, y=type_price.values)
-    plt.title("Median Price by Property Type")
-    plt.xticks(rotation=45, ha='right')
-    plt.tight_layout()
-    plt.show()
-
-# Boxplots
-if 'price' in df.columns and 'city_clean' in df.columns:
-    top_cities = df['city_clean'].value_counts().head(8).index
-    plt.figure(figsize=(12, 5))
-    sns.boxplot(data=df[df['city_clean'].isin(top_cities)], x='city_clean', y='price')
-    plt.title("Price Distribution by City (Top 8)")
-    plt.xticks(rotation=45, ha='right')
-    plt.tight_layout()
-    plt.show()
-
-if 'price' in df.columns and 'bedrooms' in df.columns:
-    top_beds = df['bedrooms'].value_counts().head(8).index
-    plt.figure(figsize=(8, 5))
-    sns.boxplot(data=df[df['bedrooms'].isin(top_beds)], x='bedrooms', y='price')
-    plt.title("Price Distribution by Number of Bedrooms")
-    plt.tight_layout()
-    plt.show()
-
-# Scatter: price vs area
-if 'price' in df.columns and 'area' in df.columns:
-    plt.figure(figsize=(8, 5))
-    sns.scatterplot(data=df.sample(min(5000, len(df)), random_state=RANDOM_STATE),
-                    x='area', y='price', alpha=0.5)
-    plt.title("Price vs Area (sampled)")
-    plt.tight_layout()
-    plt.show()
+    if {'price', 'area'}.issubset(dataframe.columns):
+        sample = dataframe.sample(min(5000, len(dataframe)), random_state=random_state)
+        plt.figure(figsize=(8, 5))
+        sns.scatterplot(data=sample, x='area', y='price', alpha=0.5)
+        plt.title('Price vs Area')
+        plt.xlabel('Area (sq ft)')
+        plt.ylabel('Price (PKR)')
+        filename = 'price_vs_area.png'
+        _save_figure(output_dir, filename)
+        saved_files.append(output_dir / filename)
+    return saved_files

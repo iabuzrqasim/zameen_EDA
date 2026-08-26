@@ -1,14 +1,12 @@
 # 8. Conclusion & Next Steps
 
 ## Summary of Learnings
-- Key price drivers identified: city, property type, area, bedrooms
-- Certain cities offer better price-per-sqft value for investors
-- Listing description quality shows correlation with pricing
+
+No findings are reported yet because the source workbook is not included in the current repository. Complete this section only with results produced by the pipeline and reviewed against the available sample.
 
 ## Recommendations for Investors
-- Focus on cities/neighborhoods with favorable price-per-sqft ratios
-- 3-bed houses and apartments in key areas show strong value
-- Listings with detailed descriptions tend to be priced more accurately
+
+Recommendations should be added only after validating city, property-type, area, and price-per-square-foot comparisons. The current code supports descriptive comparisons but does not establish causality or investment returns.
 
 ## Next Steps
 - Build a regression / ML model for price prediction

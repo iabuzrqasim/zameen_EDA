@@ -1,23 +1,18 @@
-# 05_feature_engineering.py — Feature Engineering
-
 import numpy as np
 
-# Price per square foot
-if 'price' in df.columns and 'area' in df.columns:
-    df['price_per_sqft'] = df['price'] / df['area']
-
-# Posting year and month
-if 'date_posted' in df.columns:
-    df['posting_year'] = df['date_posted'].dt.year
-    df['posting_month'] = df['date_posted'].dt.month
-
-# Description length (listing quality proxy)
-if 'description' in df.columns:
-    df['description_length'] = df['description'].astype(str).str.len()
-
-# Bed-bath ratio
-if 'bedrooms' in df.columns and 'baths' in df.columns:
-    df['bed_bath_ratio'] = df['bedrooms'] / (df['baths'].replace(0, np.nan))
-
-print("Engineered features added. Preview:")
-print(df.head())
+def engineer_features(dataframe):
+    engineered = dataframe.copy()
+    if 'price' in engineered and 'area' in engineered:
+        engineered['price_per_sqft'] = engineered['price'].div(
+            engineered['area'].replace(0, np.nan)
+        )
+    if 'date_posted' in engineered:
+        engineered['posting_year'] = engineered['date_posted'].dt.year
+        engineered['posting_month'] = engineered['date_posted'].dt.month
+    if 'description' in engineered:
+        engineered['description_length'] = engineered['description'].fillna('').astype(str).str.len()
+    if 'bedrooms' in engineered and 'baths' in engineered:
+        engineered['bed_bath_ratio'] = engineered['bedrooms'].div(
+            engineered['baths'].replace(0, np.nan)
+        )
+    return engineered

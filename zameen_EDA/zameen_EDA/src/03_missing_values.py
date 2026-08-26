@@ -1,36 +1,24 @@
-# 03_missing_values.py — Missing Values Treatment
-
 import pandas as pd
 import numpy as np
 
-# Missing values overview
-print("Total rows:", len(df))
-print("\nMissing values per column:")
-missing_counts = df.isna().sum().sort_values(ascending=False)
-missing_percent = (df.isna().mean() * 100).sort_values(ascending=False)
+def missing_value_report(dataframe):
+    """Return missing counts and percentages without changing the data."""
+    return pd.DataFrame({
+        'missing_count': dataframe.isna().sum(),
+        'missing_percent': (dataframe.isna().mean() * 100).round(2)
+    }).sort_values('missing_count', ascending=False)
 
-missing_df = pd.DataFrame({
-    'missing_count': missing_counts,
-    'missing_percent': missing_percent.round(2)
-})
-print(missing_df)
 
-# Numeric columns: median imputation
-numeric_cols = df.select_dtypes(include=[np.number]).columns
-for col in numeric_cols:
-    df[col].fillna(df[col].median(), inplace=True)
-
-# Categorical columns: mode imputation
-categorical_cols = df.select_dtypes(include=['object']).columns
-for col in categorical_cols:
-    if df[col].isna().mean() < 0.5:
-        mode_value = df[col].mode(dropna=True)
-        if len(mode_value) > 0:
-            df[col].fillna(mode_value[0], inplace=True)
-
-# Description: forward-fill
-if 'description' in df.columns:
-    df['description'] = df['description'].ffill()
-
-print("\nMissing values after imputation:")
-print(df.isna().sum()[df.isna().sum() > 0])
+def treat_missing_values(dataframe):
+    """Apply conservative imputations to analysis fields."""
+    cleaned = dataframe.copy()
+    for column in cleaned.select_dtypes(include=[np.number]):
+        median = cleaned[column].median()
+        if pd.notna(median):
+            cleaned[column] = cleaned[column].fillna(median)
+    for column in cleaned.select_dtypes(include=['object']):
+        if cleaned[column].isna().mean() < 0.5:
+            mode = cleaned[column].mode(dropna=True)
+            if not mode.empty:
+                cleaned[column] = cleaned[column].fillna(mode.iloc[0])
+    return cleaned
